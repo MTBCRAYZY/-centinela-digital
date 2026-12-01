@@ -10,6 +10,7 @@ import {
   Search,
   BookOpen,
   GraduationCap,
+  ListChecks,
   HeartHandshake,
   LayoutDashboard,
   ArrowUpRight,
@@ -36,6 +37,7 @@ import { serviceInfo } from "@/lib/service-info";
 import { Button, Notice } from "./ui";
 import ReportWizard from "./report-wizard";
 import ViolenceImpact from "./violence-impact";
+import ViolenceMeter from "./violence-meter";
 import { Tracking, MyReports, Account, Login } from "./user-pages";
 import Admin from "./admin";
 const nav = [
@@ -43,6 +45,7 @@ const nav = [
   { href: "/reportar", label: "Crear un reporte", icon: FilePlus2 },
   { href: "/seguimiento", label: "Dar seguimiento", icon: Search },
   { href: "/informacion", label: "Conoce la violencia", icon: BookOpen },
+  { href: "/violentometro", label: "Violentómetro", icon: ListChecks },
   { href: "/estudiantes", label: "Espacio estudiantil", icon: GraduationCap },
   { href: "/ayuda", label: "Encontrar ayuda", icon: HeartHandshake },
 ];
@@ -78,6 +81,7 @@ export default function CentinelaApp() {
     content = <ReportWizard session={session} />;
   else if (pathname === "/seguimiento") content = <Tracking />;
   else if (pathname === "/informacion") content = <Information />;
+  else if (pathname === "/violentometro") content = <ViolenceMeter />;
   else if (pathname === "/estudiantes") content = <Students />;
   else if (pathname === "/ayuda") content = <Resources />;
   else if (pathname === "/ingresar")
@@ -544,6 +548,11 @@ function Information() {
         title="La violencia no siempre se ve."
         text="Reconocer una situación puede ser difícil. Estas señales pueden ayudarte a ponerle nombre a lo que sucede."
       />
+      <Button variant="outline" asChild>
+        <Link href="/violentometro">
+          Abrir el violentómetro <ArrowRight size={17} />
+        </Link>
+      </Button>
       <div className="info-grid">
         {education.map((v, i) => (
           <article className="panel info-card" id={v.name} key={v.name}>

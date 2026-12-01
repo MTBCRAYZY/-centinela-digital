@@ -1,0 +1,157 @@
+.meter {
+  max-width: 960px;
+}
+
+.intro {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+
+.intro h1 {
+  margin: 0 0 1rem;
+  color: var(--primary);
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  line-height: 1.12;
+}
+
+.intro h1 .translation {
+  margin-top: 0.25em;
+  font-size: 0.52em;
+}
+
+.intro p {
+  margin: 0 0 1rem;
+}
+
+.translation {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.intro a .translation {
+  display: inline;
+  color: inherit;
+}
+
+.level {
+  --level-background: var(--warning-soft);
+  --level-accent: #8b5c12;
+  border-inline-start: 5px solid var(--level-accent);
+}
+
+.level[data-level="support"] {
+  --level-background: #fbe9dc;
+  --level-accent: #99501f;
+}
+
+.level[data-level="urgent"] {
+  --level-background: #f8e4e5;
+  --level-accent: #8c3342;
+}
+
+.level h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin: 0 0 1rem;
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.5rem;
+  min-height: 2.5rem;
+  border-radius: 50%;
+  background: var(--level-background);
+  color: var(--level-accent);
+}
+
+.situation {
+  border-top: 1px solid var(--border);
+}
+
+.situation summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 0.25rem;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+}
+
+.situation summary::-webkit-details-marker {
+  display: none;
+}
+
+.situation summary:hover,
+.situation[open] summary {
+  color: var(--primary-hover);
+}
+
+.situation summary svg {
+  flex-shrink: 0;
+}
+
+.situation[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.guidance {
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.guidance h3 {
+  margin: 0 0 0.4rem;
+}
+
+.guidance p {
+  margin: 0 0 1rem;
+}
+
+.directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.directory li {
+  padding: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.directory p {
+  margin: 0.35rem 0 0;
+}
+
+.directory a {
+  margin-top: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.actions a {
+  height: auto;
+  flex-wrap: wrap;
+}
+
+.situation summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
