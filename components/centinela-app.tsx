@@ -35,6 +35,7 @@ import {
 import { api, type Session } from "@/lib/client";
 import { education, type Resource } from "@/lib/domain";
 import { serviceInfo } from "@/lib/service-info";
+import { officialSupportResources } from "@/lib/support-directory";
 import { Button, Notice } from "./ui";
 import ReportWizard from "./report-wizard";
 import ViolenceImpact from "./violence-impact";
@@ -618,13 +619,41 @@ function Students() {
 const resourceMapSearches = new Map([
   ["directorio", "Centros de Justicia para las Mujeres, México"],
   ["edomex", "Centros de atención Secretaría de las Mujeres, Estado de México"],
+  ["official-ceav", "Centros de Atención Integral CEAV, México"],
+  [
+    "official-ceavem",
+    "Unidades de Atención a Víctimas CEAVEM, Estado de México",
+  ],
+  [
+    "official-cacem",
+    "Centro de Atención para la Convivencia Escolar Mexiquense, Toluca",
+  ],
 ]);
+
+const nearbyCenterTypes = [
+  ["Atención a víctimas", "Centros de Atención a Víctimas del Delito"],
+  [
+    "Protección de menores",
+    "Procuraduría de Protección de Niñas Niños y Adolescentes DIF",
+  ],
+  ["Apoyo a mujeres", "Centros de Justicia para las Mujeres"],
+] as const;
+
+function searchableText(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
 
 export function Resources() {
   const [resources, setResources] = useState<Resource[]>([]),
     [search, setSearch] = useState(""),
     [error, setError] = useState("");
-  const [nearbyUrl, setNearbyUrl] = useState("");
+  const [nearbyCenterType, setNearbyCenterType] = useState<string>(
+    nearbyCenterTypes[0][1],
+  );
+  const [nearbyCoordinates, setNearbyCoordinates] = useState("");
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
   useEffect(() => {
@@ -632,6 +661,16 @@ export function Resources() {
       .then((v) => setResources(v.resources))
       .catch((e) => setError(e.message));
   }, []);
+  const query = searchableText(search.trim());
+  const matchingResources = [...resources, ...officialSupportResources].filter(
+    ({ name, description, region, kind }) =>
+      searchableText(`${name} ${description} ${region} ${kind}`).includes(
+        query,
+      ),
+  );
+  const nearbyUrl = nearbyCoordinates
+    ? `https://www.google.com/maps/search/${encodeURIComponent(nearbyCenterType)}/@${nearbyCoordinates},13z`
+    : "";
 
   function findNearbyCenters() {
     setLocationError("");
@@ -644,12 +683,7 @@ export function Resources() {
       ({ coords }) => {
         const latitude = coords.latitude.toFixed(3);
         const longitude = coords.longitude.toFixed(3);
-        const query = encodeURIComponent(
-          "Centros de Justicia para las Mujeres",
-        );
-        setNearbyUrl(
-          `https://www.google.com/maps/search/${query}/@${latitude},${longitude},13z`,
-        );
+        setNearbyCoordinates(`${latitude},${longitude}`);
         setLocating(false);
       },
       ({ code, PERMISSION_DENIED }) => {
@@ -693,6 +727,19 @@ export function Resources() {
           <h2>Centros de ayuda cerca de ti</h2>
           <p>Usa tu ubicación aproximada para buscar centros en Google Maps.</p>
         </div>
+        <label className="field nearby-center-type">
+          Tipo de centro
+          <select
+            value={nearbyCenterType}
+            onChange={(event) => setNearbyCenterType(event.target.value)}
+          >
+            {nearbyCenterTypes.map(([label, term]) => (
+              <option value={term} key={term}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         {nearbyUrl ? (
           <Button asChild>
             <a href={nearbyUrl} target="_blank" rel="noopener noreferrer">
@@ -714,89 +761,78 @@ export function Resources() {
         <Search size={19} />
         <input
           aria-label="Buscar recursos"
-          placeholder="Buscar por servicio, institución o región…"
+          placeholder="Buscar por tipo de violencia, institución o región…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="resource-grid">
-        {resources
-          .filter((v) =>
-            `${v.name} ${v.description} ${v.region}`
-              .toLowerCase()
-              .includes(search.toLowerCase()),
-          )
-          .map((r) => {
-            const mapSearch = resourceMapSearches.get(r.id);
-            return (
-              <article className="panel resource-card" key={r.id}>
-                <div className="resource-top">
-                  <span className="quick-icon sage">
-                    <HeartHandshake />
-                  </span>
-                  <span className="badge">{r.kind}</span>
-                </div>
-                <h2>{r.name}</h2>
-                <p>{r.description}</p>
-                <div className="resource-region">
-                  <MapPin size={15} />
-                  {r.region}
-                </div>
-                <small>
-                  {r.verified_at
-                    ? `Revisión registrada: ${new Date(r.verified_at).toLocaleDateString("es-MX")}`
-                    : "Consulta el portal oficial para confirmar los datos vigentes."}
-                </small>
-                <div className="resource-actions">
-                  {r.phone && (
-                    <Button variant="outline" asChild>
-                      <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}>
-                        <Phone size={16} />
-                        {r.phone}
-                      </a>
-                    </Button>
-                  )}
-                  {mapSearch && (
-                    <Button variant="outline" asChild>
-                      <a
-                        href={`https://www.google.com/maps/search/?${new URLSearchParams(
-                          {
-                            api: "1",
-                            query: mapSearch,
-                          },
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <MapPin size={16} />
-                        Buscar en el mapa
-                      </a>
-                    </Button>
-                  )}
-                  {r.url && (
+        {matchingResources.map((r) => {
+          const mapSearch = resourceMapSearches.get(r.id);
+          return (
+            <article className="panel resource-card" key={r.id}>
+              <div className="resource-top">
+                <span className="quick-icon sage">
+                  <HeartHandshake />
+                </span>
+                <span className="badge">{r.kind}</span>
+              </div>
+              <h2>{r.name}</h2>
+              <p>{r.description}</p>
+              <div className="resource-region">
+                <MapPin size={15} />
+                {r.region}
+              </div>
+              <small>
+                {r.verified_at
+                  ? `Revisión registrada: ${new Date(r.verified_at).toLocaleDateString("es-MX")}`
+                  : "Consulta el portal oficial para confirmar los datos vigentes."}
+              </small>
+              <div className="resource-actions">
+                {r.phone && (
+                  <Button variant="outline" asChild>
+                    <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}>
+                      <Phone size={16} />
+                      {r.phone}
+                    </a>
+                  </Button>
+                )}
+                {mapSearch && (
+                  <Button variant="outline" asChild>
                     <a
-                      className="text-link"
-                      href={r.url}
+                      href={`https://www.google.com/maps/search/?${new URLSearchParams(
+                        {
+                          api: "1",
+                          query: mapSearch,
+                        },
+                      )}`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Sitio oficial <ExternalLink size={15} />
+                      <MapPin size={16} />
+                      Buscar en el mapa
                     </a>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                  </Button>
+                )}
+                {r.url && (
+                  <a
+                    className="text-link"
+                    href={r.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Sitio oficial <ExternalLink size={15} />
+                  </a>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
-      {resources.length > 0 &&
-        !resources.some((v) =>
-          `${v.name} ${v.description} ${v.region}`
-            .toLowerCase()
-            .includes(search.toLowerCase()),
-        ) && (
-          <Notice>No encontramos coincidencias. Prueba otro término.</Notice>
-        )}
+      {matchingResources.length === 0 && (
+        <Notice>No encontramos coincidencias. Prueba otro término.</Notice>
+      )}
       <section className="panel">
         <h2>Ayuda para usar Centinela</h2>
         <details>
