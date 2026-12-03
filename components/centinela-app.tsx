@@ -30,6 +30,7 @@ import {
   Bell,
   ExternalLink,
   MapPin,
+  Smartphone,
 } from "lucide-react";
 import { api, type Session } from "@/lib/client";
 import { education, type Resource } from "@/lib/domain";
@@ -40,6 +41,7 @@ import ViolenceImpact from "./violence-impact";
 import ViolenceMeter from "./violence-meter";
 import { Tracking, MyReports, Account, Login } from "./user-pages";
 import Admin from "./admin";
+import InstallApp from "./install-app";
 const nav = [
   { href: "/", label: "Inicio", icon: House },
   { href: "/reportar", label: "Crear un reporte", icon: FilePlus2 },
@@ -54,6 +56,7 @@ export default function CentinelaApp() {
   const [session, setSession] = useState<Session | null>(null),
     [error, setError] = useState(""),
     [open, setOpen] = useState(false);
+  const section = nav.find(({ href }) => href === pathname)?.label;
   const refresh = () =>
     api<Session>("session")
       .then(setSession)
@@ -62,6 +65,14 @@ export default function CentinelaApp() {
     refresh();
   }, []);
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
   async function logout() {
     try {
       await api("auth/logout", "POST");
@@ -100,7 +111,7 @@ export default function CentinelaApp() {
     content = (
       <Privacy terms={pathname === "/terminos"} demo={session?.demo ?? true} />
     );
-  else
+  else if (pathname !== "/instalar")
     content = (
       <div className="page">
         <PageTitle
@@ -118,18 +129,17 @@ export default function CentinelaApp() {
       <a href="#contenido" className="skip-link">
         Saltar al contenido
       </a>
-      <aside className={`sidebar ${open ? "is-open" : ""}`}>
+      <aside id="site-sidebar" className={`sidebar ${open ? "is-open" : ""}`}>
         <Link href="/" className="brand">
           <Image
             src="/brand/centinela-digital.jpg"
             alt="Centinela Digital · Inicio"
             width={627}
             height={627}
-            sizes="156px"
+            sizes="128px"
             preload
           />
         </Link>
-        <div className="sidebar-label">TU ESPACIO SEGURO</div>
         <nav aria-label="Navegación principal">
           {nav.map(({ href, label, icon: Icon }) => (
             <Link
@@ -140,7 +150,6 @@ export default function CentinelaApp() {
             >
               <Icon size={19} />
               {label}
-              {pathname === href && <span className="active-dot" />}
             </Link>
           ))}
         </nav>
@@ -170,24 +179,14 @@ export default function CentinelaApp() {
           </>
         )}
         <div className="sidebar-bottom">
-          <div className="support-note">
-            <span className="mini-icon">
-              <Heart size={19} />
-            </span>
-            <strong>
-              No tienes que vivirlo
-              <br />
-              en soledad.
-            </strong>
-            <p>
-              Pedir ayuda también es una
-              <br />
-              forma de cuidarte.
-            </p>
-            <Link href="/ayuda">
-              Conoce tus opciones <ArrowUpRight size={15} />
-            </Link>
-          </div>
+          <Link
+            href="/instalar"
+            aria-current={pathname === "/instalar" ? "page" : undefined}
+            className={`nav-link ${pathname === "/instalar" ? "active" : ""}`}
+          >
+            <Smartphone size={18} />
+            Instalar la app
+          </Link>
           <Link
             href="/equipo"
             className={`nav-link team-link ${pathname === "/equipo" ? "active" : ""}`}
@@ -195,9 +194,6 @@ export default function CentinelaApp() {
             <LayoutDashboard size={18} />
             Acceso del equipo <ArrowUpRight size={15} />
           </Link>
-          <div className="sidebar-foot">
-            <ShieldCheck size={13} /> Hecho para acompañarte
-          </div>
         </div>
       </aside>
       {open && (
@@ -213,6 +209,8 @@ export default function CentinelaApp() {
             <button
               className="icon-button mobile-menu"
               aria-label="Abrir menú"
+              aria-controls="site-sidebar"
+              aria-expanded={open}
               onClick={() => setOpen(!open)}
             >
               {open ? <X /> : <Menu />}
@@ -223,11 +221,12 @@ export default function CentinelaApp() {
                 alt="Centinela Digital · Inicio"
                 width={627}
                 height={627}
-                sizes="80px"
+                sizes="60px"
               />
             </Link>
-            <span className="availability-dot" />
-            <span>Un espacio para ser escuchado</span>
+            <span className="topbar-section">
+              {section ?? "Centinela Digital"}
+            </span>
           </div>
           <div className="topbar-actions">
             {session?.user ? (
@@ -245,12 +244,16 @@ export default function CentinelaApp() {
                 </button>
               </>
             ) : (
-              <Link className="login-link" href="/ingresar">
+              <Link
+                className="login-link"
+                href="/ingresar"
+                aria-label="Iniciar sesión"
+              >
                 Iniciar sesión <UserRound size={16} />
               </Link>
             )}
             <button className="exit-button" onClick={exit}>
-              <LogOut size={16} /> Salida rápida <span>↗</span>
+              <LogOut size={16} /> Salida rápida
             </button>
           </div>
         </header>
@@ -274,16 +277,15 @@ export default function CentinelaApp() {
             </div>
           )}
           {content}
+          <InstallApp visible={pathname === "/instalar"} />
         </main>
         <footer className="footer">
-          <span>
-            © {new Date().getFullYear()} Centinela Digital{" "}
-            <span className="footer-separator">·</span> Tu voz importa.
-          </span>
+          <span>© {new Date().getFullYear()} Centinela Digital</span>
           <div>
             <Link href="/privacidad">Privacidad</Link>
             <Link href="/terminos">Términos de uso</Link>
             <Link href="/ayuda">Ayuda</Link>
+            <Link href="/instalar">App móvil</Link>
           </div>
         </footer>
       </div>
@@ -303,10 +305,7 @@ export function PageTitle({
 }) {
   return (
     <div className="page-title">
-      <div className="eyebrow">
-        <span />
-        {eyebrow}
-      </div>
+      <div className="eyebrow">{eyebrow}</div>
       <h1>{title}</h1>
       {text && <p>{text}</p>}
       {children}
@@ -316,29 +315,16 @@ export function PageTitle({
 function Home() {
   return (
     <div className="page home-page">
-      <div className="welcome-line">
-        <span>ESTAMOS CONTIGO</span>
-        <span>
-          <LockKeyhole size={13} /> Tu privacidad es nuestra prioridad
-        </span>
-      </div>
       <section className="hero">
         <div className="hero-copy">
-          <div className="hero-tag">
-            <span /> UN PRIMER PASO PUEDE CAMBIARLO TODO
-          </div>
+          <p className="hero-label">Reportes y orientación</p>
           <h1>
             Tu voz importa.
-            <br />
-            Tu seguridad,
-            <br />
-            <em>también.</em>
+            <em>Tu seguridad, también.</em>
           </h1>
-          <p>
-            Un espacio para hablar de lo que estás viviendo,
-            <br className="desktop-break" /> encontrar orientación y dar el
-            siguiente paso.
-            <br className="desktop-break" /> A tu ritmo, sin juicios.
+          <p className="hero-description">
+            Si vives o presencias una situación de violencia, aquí puedes
+            reportarla, consultar los avances o encontrar opciones de ayuda.
           </p>
           <div className="hero-actions">
             <Button asChild>
@@ -360,27 +346,13 @@ function Home() {
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-          <div className="art-orbit orbit-three" />
-          <span className="art-spark spark-one">✳︎</span>
-          <span className="art-spark spark-two">✦</span>
           <Image
-            className="hero-logo"
-            src="/brand/centinela-digital.jpg"
+            src="/brand/orientacion.webp"
             alt=""
-            width={627}
-            height={627}
-            sizes="(max-width: 520px) 112px, (max-width: 1200px) 160px, 220px"
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1000px) 40vw, 35vw"
+            preload
           />
-          <div className="art-note">
-            <span>
-              <Heart size={17} />
-            </span>{" "}
-            Aquí, tu historia cuenta.
-          </div>
-          <span className="art-dot dot-one" />
-          <span className="art-dot dot-two" />
         </div>
       </section>
       <section className="quick-grid" aria-label="Accesos rápidos">
@@ -406,12 +378,12 @@ function Home() {
           color="sage"
         />
       </section>
+      <Emergency />
       <section className="home-section">
         <div className="section-head">
           <div>
-            <div className="eyebrow">INFORMARTE TAMBIÉN ES CUIDARTE</div>
-            <h2>Reconocerlo es el primer paso.</h2>
-            <p>La violencia tiene distintas formas. Ninguna es tu culpa.</p>
+            <h2>Cómo reconocer la violencia</h2>
+            <p>Puede tomar distintas formas. Ninguna es tu culpa.</p>
           </div>
           <Link className="text-link" href="/informacion">
             Conoce todos los tipos <ArrowRight size={16} />
@@ -445,18 +417,12 @@ function Home() {
       </section>
       <section className="student-banner">
         <div className="student-illustration">
-          <GraduationCap size={58} strokeWidth={1.3} />
-          <span>✦</span>
+          <GraduationCap size={40} strokeWidth={1.5} />
         </div>
         <div>
-          <div className="eyebrow">
-            TU ESCUELA TAMBIÉN DEBE SER UN LUGAR SEGURO
-          </div>
-          <h2>Un espacio para estudiantes.</h2>
+          <h2>Un espacio para estudiantes</h2>
           <p>
-            Si vives o presencias violencia en tu escuela, puedes hablar.
-            <br />
-            Estamos aquí para orientarte, sin importar quién esté involucrado.
+            Encuentra orientación si vives o presencias violencia en tu escuela.
           </p>
         </div>
         <Button variant="outline" asChild>
@@ -467,33 +433,23 @@ function Home() {
       </section>
       <section className="home-section how-section">
         <div>
-          <div className="eyebrow">TÚ DECIDES CÓMO EMPEZAR</div>
-          <h2>Un paso a la vez.</h2>
-          <p>
-            No necesitas tener todas las respuestas.
-            <br />
-            Puedes empezar por contarnos lo que sabes.
-          </p>
+          <h2>Cómo funciona el reporte</h2>
+          <p>Puedes empezar contándonos lo que sabes.</p>
         </div>
-        <div className="steps-inline">
+        <ol className="steps-inline" role="list">
           {[
-            ["01", "Cuéntanos", "Describe la situación a tu ritmo."],
-            ["02", "Elige tu privacidad", "Decide qué datos compartir."],
-            [
-              "03",
-              "Consulta los avances",
-              "Conserva tu folio y clave privada.",
-            ],
+            ["1", "Describe la situación", "Cuéntanos qué pasó."],
+            ["2", "Elige tu privacidad", "Decide qué datos compartir."],
+            ["3", "Consulta los avances", "Conserva tu folio y clave privada."],
           ].map(([n, t, d]) => (
-            <div key={n}>
-              <span>{n}</span>
+            <li key={n}>
+              <span aria-hidden="true">{n}</span>
               <h3>{t}</h3>
               <p>{d}</p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
-      <Emergency />
     </div>
   );
 }
@@ -659,15 +615,55 @@ function Students() {
     </div>
   );
 }
+const resourceMapSearches = new Map([
+  ["directorio", "Centros de Justicia para las Mujeres, México"],
+  ["edomex", "Centros de atención Secretaría de las Mujeres, Estado de México"],
+]);
+
 export function Resources() {
   const [resources, setResources] = useState<Resource[]>([]),
     [search, setSearch] = useState(""),
     [error, setError] = useState("");
+  const [nearbyUrl, setNearbyUrl] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
   useEffect(() => {
     api<{ resources: Resource[] }>("resources")
       .then((v) => setResources(v.resources))
       .catch((e) => setError(e.message));
   }, []);
+
+  function findNearbyCenters() {
+    setLocationError("");
+    if (!navigator.geolocation) {
+      setLocationError("Tu navegador no puede acceder a tu ubicación.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const latitude = coords.latitude.toFixed(3);
+        const longitude = coords.longitude.toFixed(3);
+        const query = encodeURIComponent(
+          "Centros de Justicia para las Mujeres",
+        );
+        setNearbyUrl(
+          `https://www.google.com/maps/search/${query}/@${latitude},${longitude},13z`,
+        );
+        setLocating(false);
+      },
+      ({ code, PERMISSION_DENIED }) => {
+        setLocationError(
+          code === PERMISSION_DENIED
+            ? "El navegador no tiene permiso para acceder a tu ubicación. Puedes buscar por región en el directorio."
+            : "No pudimos obtener tu ubicación. Intenta de nuevo o busca por región en el directorio.",
+        );
+        setLocating(false);
+      },
+      { timeout: 10000 },
+    );
+  }
+
   return (
     <div className="page">
       <PageTitle
@@ -692,6 +688,28 @@ export function Resources() {
           emergencia llama al 911.
         </p>
       </section>
+      <section className="panel nearby-centers">
+        <div>
+          <h2>Centros de ayuda cerca de ti</h2>
+          <p>Usa tu ubicación aproximada para buscar centros en Google Maps.</p>
+        </div>
+        {nearbyUrl ? (
+          <Button asChild>
+            <a href={nearbyUrl} target="_blank" rel="noopener noreferrer">
+              Ver centros cercanos <ExternalLink size={16} />
+            </a>
+          </Button>
+        ) : (
+          <Button type="button" onClick={findNearbyCenters} disabled={locating}>
+            <MapPin size={16} />
+            {locating ? "Buscando ubicación…" : "Usar mi ubicación"}
+          </Button>
+        )}
+        <span className="sr-only" role="status">
+          {nearbyUrl ? "Ubicación lista para buscar centros cercanos." : ""}
+        </span>
+        {locationError && <Notice tone="error">{locationError}</Notice>}
+      </section>
       <label className="search-box">
         <Search size={19} />
         <input
@@ -709,47 +727,67 @@ export function Resources() {
               .toLowerCase()
               .includes(search.toLowerCase()),
           )
-          .map((r) => (
-            <article className="panel resource-card" key={r.id}>
-              <div className="resource-top">
-                <span className="quick-icon sage">
-                  <HeartHandshake />
-                </span>
-                <span className="badge">{r.kind}</span>
-              </div>
-              <h2>{r.name}</h2>
-              <p>{r.description}</p>
-              <div className="resource-region">
-                <MapPin size={15} />
-                {r.region}
-              </div>
-              <small>
-                {r.verified_at
-                  ? `Revisión registrada: ${new Date(r.verified_at).toLocaleDateString("es-MX")}`
-                  : "Consulta el portal oficial para confirmar los datos vigentes."}
-              </small>
-              <div className="resource-actions">
-                {r.phone && (
-                  <Button variant="outline" asChild>
-                    <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}>
-                      <Phone size={16} />
-                      {r.phone}
+          .map((r) => {
+            const mapSearch = resourceMapSearches.get(r.id);
+            return (
+              <article className="panel resource-card" key={r.id}>
+                <div className="resource-top">
+                  <span className="quick-icon sage">
+                    <HeartHandshake />
+                  </span>
+                  <span className="badge">{r.kind}</span>
+                </div>
+                <h2>{r.name}</h2>
+                <p>{r.description}</p>
+                <div className="resource-region">
+                  <MapPin size={15} />
+                  {r.region}
+                </div>
+                <small>
+                  {r.verified_at
+                    ? `Revisión registrada: ${new Date(r.verified_at).toLocaleDateString("es-MX")}`
+                    : "Consulta el portal oficial para confirmar los datos vigentes."}
+                </small>
+                <div className="resource-actions">
+                  {r.phone && (
+                    <Button variant="outline" asChild>
+                      <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}>
+                        <Phone size={16} />
+                        {r.phone}
+                      </a>
+                    </Button>
+                  )}
+                  {mapSearch && (
+                    <Button variant="outline" asChild>
+                      <a
+                        href={`https://www.google.com/maps/search/?${new URLSearchParams(
+                          {
+                            api: "1",
+                            query: mapSearch,
+                          },
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MapPin size={16} />
+                        Buscar en el mapa
+                      </a>
+                    </Button>
+                  )}
+                  {r.url && (
+                    <a
+                      className="text-link"
+                      href={r.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Sitio oficial <ExternalLink size={15} />
                     </a>
-                  </Button>
-                )}
-                {r.url && (
-                  <a
-                    className="text-link"
-                    href={r.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Sitio oficial <ExternalLink size={15} />
-                  </a>
-                )}
-              </div>
-            </article>
-          ))}
+                  )}
+                </div>
+              </article>
+            );
+          })}
       </div>
       {resources.length > 0 &&
         !resources.some((v) =>

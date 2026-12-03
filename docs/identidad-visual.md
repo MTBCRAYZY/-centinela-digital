@@ -2,7 +2,7 @@
 
 Fuente: guía de estilo del segundo entregable proporcionado por el equipo, páginas 6–9. La guía se usa como referencia visual del producto.
 
-El logotipo a color de `public/brand/centinela-digital.jpg` es la imagen original extraída del PDF, sin redibujar, recolorear, girar ni recortar. Conserva su proporción cuadrada y su área de respeto blanca. Se presenta en la navegación de escritorio, el encabezado móvil y la portada. El mismo recurso identifica la pestaña del navegador.
+El logotipo a color de `public/brand/centinela-digital.jpg` es la imagen original extraída del PDF, sin redibujar, recolorear, girar ni recortar. Conserva su proporción cuadrada y su área de respeto blanca. Se presenta en la navegación de escritorio y el encabezado móvil. El mismo recurso identifica la pestaña del navegador y sirve de base para los iconos de instalación.
 
 ## Paleta
 
