@@ -85,6 +85,51 @@ test("migración PostgreSQL y RLS: propietarios, personal asignado, MFA y notas 
       null,
       JSON.stringify(update),
     ]);
+    const migration = await readFile(
+      new URL(
+        "../supabase/migrations/20261203003502_report_school_context.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    await db.exec(migration);
+    const previous = await db.query(
+      "select reporter, school_context from reports where id=$1",
+      [ids.report],
+    );
+    assert.deepEqual(previous.rows, [
+      { reporter: "student", school_context: null },
+    ]);
+
+    await db.exec("begin");
+    try {
+      const newId = "00000000-0000-4000-8000-000000000008";
+      await db.query("select create_report_bundle($1,$2,$3)", [
+        JSON.stringify({
+          ...report,
+          id: newId,
+          folio: "CD-NEW",
+          reporter: "witness",
+          school_context: true,
+          token_hash: "another-hash",
+        }),
+        null,
+        JSON.stringify({
+          ...update,
+          id: "00000000-0000-4000-8000-000000000009",
+          report_id: newId,
+        }),
+      ]);
+      const created = await db.query(
+        "select reporter, school_context from reports where id=$1",
+        [newId],
+      );
+      assert.deepEqual(created.rows, [
+        { reporter: "witness", school_context: true },
+      ]);
+    } finally {
+      await db.exec("rollback");
+    }
     await db.exec(
       `insert into updates values('00000000-0000-4000-8000-000000000007','${ids.report}',null,'Nota interna ficticia','internal',now());`,
     );

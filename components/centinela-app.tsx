@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -35,7 +35,10 @@ import {
 import { api, type Session } from "@/lib/client";
 import { education, type Resource } from "@/lib/domain";
 import { serviceInfo } from "@/lib/service-info";
-import { officialSupportResources } from "@/lib/support-directory";
+import {
+  officialSupportResources,
+  supportKeywords,
+} from "@/lib/support-directory";
 import { Button, Notice } from "./ui";
 import ReportWizard from "./report-wizard";
 import ViolenceImpact from "./violence-impact";
@@ -45,8 +48,8 @@ import Admin from "./admin";
 import InstallApp from "./install-app";
 const nav = [
   { href: "/", label: "Inicio", icon: House },
-  { href: "/reportar", label: "Crear un reporte", icon: FilePlus2 },
-  { href: "/seguimiento", label: "Dar seguimiento", icon: Search },
+  { href: "/reportar", label: "Reportar", icon: FilePlus2 },
+  { href: "/seguimiento", label: "Consultar seguimiento", icon: Search },
   { href: "/informacion", label: "Conoce la violencia", icon: BookOpen },
   { href: "/violentometro", label: "Violentómetro", icon: ListChecks },
   { href: "/estudiantes", label: "Espacio estudiantil", icon: GraduationCap },
@@ -57,6 +60,12 @@ export default function CentinelaApp() {
   const [session, setSession] = useState<Session | null>(null),
     [error, setError] = useState(""),
     [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  function closeMenu() {
+    setOpen(false);
+    menuButton.current?.focus();
+  }
   const section = nav.find(({ href }) => href === pathname)?.label;
   const refresh = () =>
     api<Session>("session")
@@ -68,11 +77,25 @@ export default function CentinelaApp() {
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
+    const focusFrame = requestAnimationFrame(() => {
+      sidebar.current
+        ?.querySelector<HTMLAnchorElement>("nav a")
+        ?.focus({ preventScroll: true });
+    });
+    const mobile = window.matchMedia("(max-width: 860px)");
+    const handleViewportChange = () => {
+      if (!mobile.matches) setOpen(false);
+    };
+    mobile.addEventListener("change", handleViewportChange);
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") closeMenu();
     };
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      mobile.removeEventListener("change", handleViewportChange);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
   }, [open]);
   async function logout() {
     try {
@@ -130,7 +153,11 @@ export default function CentinelaApp() {
       <a href="#contenido" className="skip-link">
         Saltar al contenido
       </a>
-      <aside id="site-sidebar" className={`sidebar ${open ? "is-open" : ""}`}>
+      <aside
+        ref={sidebar}
+        id="site-sidebar"
+        className={`sidebar ${open ? "is-open" : ""}`}
+      >
         <Link href="/" className="brand">
           <Image
             src="/brand/centinela-digital.jpg"
@@ -200,8 +227,9 @@ export default function CentinelaApp() {
       {open && (
         <button
           className="menu-backdrop"
-          aria-label="Cerrar menú"
-          onClick={() => setOpen(false)}
+          aria-hidden="true"
+          tabIndex={-1}
+          onClick={closeMenu}
         />
       )}
       <div className="main-shell">
@@ -209,10 +237,11 @@ export default function CentinelaApp() {
           <div className="topbar-left">
             <button
               className="icon-button mobile-menu"
-              aria-label="Abrir menú"
+              ref={menuButton}
+              aria-label={open ? "Cerrar menú" : "Abrir menú"}
               aria-controls="site-sidebar"
               aria-expanded={open}
-              onClick={() => setOpen(!open)}
+              onClick={() => (open ? closeMenu() : setOpen(true))}
             >
               {open ? <X /> : <Menu />}
             </button>
@@ -269,7 +298,7 @@ export default function CentinelaApp() {
             La recepción de reportes reales aún no está habilitada.
           </Notice>
         )}
-        <main id="contenido">
+        <main id="contenido" inert={open}>
           {error && (
             <div className="page">
               <Notice tone="error">
@@ -280,7 +309,7 @@ export default function CentinelaApp() {
           {content}
           <InstallApp visible={pathname === "/instalar"} />
         </main>
-        <footer className="footer">
+        <footer className="footer" inert={open}>
           <span>© {new Date().getFullYear()} Centinela Digital</span>
           <div>
             <Link href="/privacidad">Privacidad</Link>
@@ -330,12 +359,15 @@ function Home() {
           <div className="hero-actions">
             <Button asChild>
               <Link href="/reportar">
-                Quiero hacer un reporte <ArrowUpRight size={18} />
+                Reportar <ArrowRight size={17} />
               </Link>
             </Button>
-            <Link className="text-link" href="/ayuda">
-              Necesito orientación <ArrowRight size={16} />
-            </Link>
+            <Button variant="outline" asChild>
+              <Link href="/seguimiento">Consultar seguimiento</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/ayuda">Encontrar ayuda</Link>
+            </Button>
           </div>
           <div className="hero-trust">
             <span>
@@ -355,29 +387,6 @@ function Home() {
             preload
           />
         </div>
-      </section>
-      <section className="quick-grid" aria-label="Accesos rápidos">
-        <QuickCard
-          icon={<FilePlus2 />}
-          title="Haz un reporte"
-          text="Cuéntanos lo que sucede, con o sin tus datos."
-          href="/reportar"
-          color="lilac"
-        />
-        <QuickCard
-          icon={<Search />}
-          title="Consulta tu seguimiento"
-          text="Conoce los avances de tu reporte de forma privada."
-          href="/seguimiento"
-          color="peach"
-        />
-        <QuickCard
-          icon={<HeartHandshake />}
-          title="Encuentra apoyo"
-          text="Explora recursos y opciones para pedir ayuda."
-          href="/ayuda"
-          color="sage"
-        />
       </section>
       <Emergency />
       <section className="home-section">
@@ -452,30 +461,6 @@ function Home() {
         </ol>
       </section>
     </div>
-  );
-}
-function QuickCard({
-  icon,
-  title,
-  text,
-  href,
-  color,
-}: {
-  icon: ReactNode;
-  title: string;
-  text: string;
-  href: string;
-  color: string;
-}) {
-  return (
-    <Link href={href} className="quick-card">
-      <span className={`quick-icon ${color}`}>{icon}</span>
-      <div>
-        <h3>{title}</h3>
-        <p>{text}</p>
-      </div>
-      <ArrowUpRight size={19} />
-    </Link>
   );
 }
 export function Emergency() {
@@ -661,12 +646,14 @@ export function Resources() {
       .then((v) => setResources(v.resources))
       .catch((e) => setError(e.message));
   }, []);
-  const query = searchableText(search.trim());
+  const terms = searchableText(search.trim()).split(/\s+/).filter(Boolean);
   const matchingResources = [...resources, ...officialSupportResources].filter(
-    ({ name, description, region, kind }) =>
-      searchableText(`${name} ${description} ${region} ${kind}`).includes(
-        query,
-      ),
+    ({ id, name, description, region, kind }) => {
+      const text = searchableText(
+        `${name} ${description} ${region} ${kind} ${supportKeywords.get(id) ?? ""}`,
+      );
+      return terms.every((term) => text.includes(term));
+    },
   );
   const nearbyUrl = nearbyCoordinates
     ? `https://www.google.com/maps/search/${encodeURIComponent(nearbyCenterType)}/@${nearbyCoordinates},13z`
@@ -706,57 +693,6 @@ export function Resources() {
         text="Encuentra orientación y consulta fuentes institucionales. Confirma los horarios y la disponibilidad directamente con cada servicio."
       />
       <Emergency />
-      <section className="panel prose">
-        <h2>Contacto de Centinela Digital</h2>
-        <p>
-          {serviceInfo.operator}:{" "}
-          <a href={`mailto:${serviceInfo.email}`}>{serviceInfo.email}</a>.
-        </p>
-        <p>
-          {serviceInfo.schedule}. {serviceInfo.timeZone}.
-        </p>
-        <p>
-          Consulta los avances de tu caso con el folio y la clave en el
-          seguimiento. No envíes tu contraseña ni tu clave privada por correo.
-          El horario de revisión no garantiza una respuesta inmediata; en una
-          emergencia llama al 911.
-        </p>
-      </section>
-      <section className="panel nearby-centers">
-        <div>
-          <h2>Centros de ayuda cerca de ti</h2>
-          <p>Usa tu ubicación aproximada para buscar centros en Google Maps.</p>
-        </div>
-        <label className="field nearby-center-type">
-          Tipo de centro
-          <select
-            value={nearbyCenterType}
-            onChange={(event) => setNearbyCenterType(event.target.value)}
-          >
-            {nearbyCenterTypes.map(([label, term]) => (
-              <option value={term} key={term}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {nearbyUrl ? (
-          <Button asChild>
-            <a href={nearbyUrl} target="_blank" rel="noopener noreferrer">
-              Ver centros cercanos <ExternalLink size={16} />
-            </a>
-          </Button>
-        ) : (
-          <Button type="button" onClick={findNearbyCenters} disabled={locating}>
-            <MapPin size={16} />
-            {locating ? "Buscando ubicación…" : "Usar mi ubicación"}
-          </Button>
-        )}
-        <span className="sr-only" role="status">
-          {nearbyUrl ? "Ubicación lista para buscar centros cercanos." : ""}
-        </span>
-        {locationError && <Notice tone="error">{locationError}</Notice>}
-      </section>
       <label className="search-box">
         <Search size={19} />
         <input
@@ -766,12 +702,40 @@ export function Resources() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </label>
+      <div
+        className="directory-filters"
+        role="group"
+        aria-label="Búsquedas frecuentes"
+      >
+        {[
+          "Acoso escolar",
+          "Violencia familiar",
+          "Violencia digital",
+          "Discriminación",
+        ].map((label) => {
+          const selected = search === label;
+          return (
+            <Button
+              type="button"
+              variant="outline"
+              key={label}
+              aria-pressed={selected}
+              onClick={() => setSearch(selected ? "" : label)}
+            >
+              {label}
+            </Button>
+          );
+        })}
+        <a className="text-link" href="#centros-cercanos">
+          Ir al mapa <MapPin size={16} />
+        </a>
+      </div>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="resource-grid">
         {matchingResources.map((r) => {
           const mapSearch = resourceMapSearches.get(r.id);
           return (
-            <article className="panel resource-card" key={r.id}>
+            <article className="panel resource-card" key={r.id} id={r.id}>
               <div className="resource-top">
                 <span className="quick-icon sage">
                   <HeartHandshake />
@@ -833,6 +797,57 @@ export function Resources() {
       {matchingResources.length === 0 && (
         <Notice>No encontramos coincidencias. Prueba otro término.</Notice>
       )}
+      <section className="panel nearby-centers" id="centros-cercanos">
+        <div>
+          <h2>Centros de ayuda cerca de ti</h2>
+          <p>Usa tu ubicación aproximada para buscar centros en Google Maps.</p>
+        </div>
+        <label className="field nearby-center-type">
+          Tipo de centro
+          <select
+            value={nearbyCenterType}
+            onChange={(event) => setNearbyCenterType(event.target.value)}
+          >
+            {nearbyCenterTypes.map(([label, term]) => (
+              <option value={term} key={term}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {nearbyUrl ? (
+          <Button asChild>
+            <a href={nearbyUrl} target="_blank" rel="noopener noreferrer">
+              Ver centros cercanos <ExternalLink size={16} />
+            </a>
+          </Button>
+        ) : (
+          <Button type="button" onClick={findNearbyCenters} disabled={locating}>
+            <MapPin size={16} />
+            {locating ? "Buscando ubicación…" : "Usar mi ubicación"}
+          </Button>
+        )}
+        <span className="sr-only" role="status">
+          {nearbyUrl ? "Ubicación lista para buscar centros cercanos." : ""}
+        </span>
+        {locationError && <Notice tone="error">{locationError}</Notice>}
+      </section>
+      <section className="panel prose">
+        <h2>Contacto de Centinela Digital</h2>
+        <p>
+          {serviceInfo.operator}:{" "}
+          <a href={`mailto:${serviceInfo.email}`}>{serviceInfo.email}</a>.
+        </p>
+        <p>
+          {serviceInfo.schedule}. {serviceInfo.timeZone}.
+        </p>
+        <p>
+          Consulta los avances de tu caso con el folio y la clave en el
+          seguimiento. No envíes tu contraseña ni tu clave privada por correo.
+          El horario de revisión no garantiza una respuesta inmediata; en una
+          emergencia llama al 911.
+        </p>
+      </section>
       <section className="panel">
         <h2>Ayuda para usar Centinela</h2>
         <details>

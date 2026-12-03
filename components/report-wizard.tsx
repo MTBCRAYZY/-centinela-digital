@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,10 +20,18 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { categories, reportSchema, type ReportInput } from "@/lib/domain";
+import {
+  categories,
+  draftSchema,
+  isSchoolReport,
+  reportSchema,
+  unclassifiedCategory,
+  type ReportInput,
+} from "@/lib/domain";
 import { api, download, type Session } from "@/lib/client";
 import { encryptDraft, decryptDraft } from "@/lib/drafts";
 import { MAX_EVIDENCE_BYTES, MAX_EVIDENCE_FILES } from "@/lib/report-policy";
+import { serviceInfo } from "@/lib/service-info";
 import { Button, Notice } from "./ui";
 import { PageTitle, Emergency } from "./centinela-app";
 const defaults = {
@@ -35,6 +43,7 @@ const defaults = {
   recurring: false,
   witnesses: false,
   school: "",
+  school_context: false,
   anonymous: true,
   name: "",
   email: "",
@@ -70,9 +79,23 @@ export default function ReportWizard({ session }: { session: Session | null }) {
     defaultValues: defaults,
   });
   const values = watch();
+  const schoolContext = isSchoolReport(values);
+  const formRef = useRef<HTMLFormElement>(null);
+  const focusStep = useRef(false);
+  function goToStep(nextStep: number) {
+    focusStep.current = true;
+    setStep(nextStep);
+  }
+  useEffect(() => {
+    if (!focusStep.current) return;
+    focusStep.current = false;
+    const heading = formRef.current?.querySelector("h2");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start" });
+  }, [step]);
   useEffect(() => {
     if (new URLSearchParams(location.search).get("context") === "student")
-      setValue("reporter", "student");
+      setValue("school_context", true);
   }, [setValue]);
   async function next() {
     setError("");
@@ -88,7 +111,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
         "notification_consent",
       ],
     ];
-    if (await trigger(fields[step], { shouldFocus: true })) setStep(step + 1);
+    if (await trigger(fields[step], { shouldFocus: true })) goToStep(step + 1);
   }
   function anonymous(on: boolean) {
     setValue("anonymous", on);
@@ -148,11 +171,19 @@ export default function ReportWizard({ session }: { session: Session | null }) {
     try {
       if (file.size > 50000) throw new Error("Archivo demasiado grande.");
       const parsed = await decryptDraft(await file.text(), draftPassword);
-      const valid = reportSchema.partial().safeParse(parsed);
+      const valid = draftSchema.safeParse(parsed);
       if (!valid.success)
         throw new Error("El borrador contiene datos no válidos.");
-      reset({ ...defaults, ...valid.data });
-      setStep(0);
+      const draft = { ...defaults, ...valid.data };
+      reset({
+        ...draft,
+        reporter: draft.reporter === "student" ? undefined : draft.reporter,
+        school_context: isSchoolReport({
+          ...draft,
+          school_context: valid.data.school_context,
+        }),
+      });
+      if (step !== 0) goToStep(0);
       setDraftNotice(
         "Borrador abierto. Revisa todos los datos antes de enviarlo.",
       );
@@ -172,6 +203,22 @@ export default function ReportWizard({ session }: { session: Session | null }) {
           <p>
             Tu reporte quedó registrado. Conserva estos datos en un lugar seguro
             para consultar el seguimiento.
+          </p>
+          {session?.demo ? (
+            <p>
+              Este reporte ficticio solo puede consultarse dentro de la
+              demostración.
+            </p>
+          ) : (
+            <p>
+              {serviceInfo.operator} revisa los reportes de{" "}
+              {serviceInfo.schedule.toLowerCase()}, hora del centro de México.
+              El registro no implica una revisión inmediata.
+            </p>
+          )}
+          <p>
+            Vuelve a «Consultar seguimiento» con tu folio y clave para saber si
+            el equipo abrió tu reporte y ver las novedades.
           </p>
           <div className="receipt">
             <label>FOLIO</label>
@@ -228,6 +275,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
         title="Cuéntanos lo que sucede."
         text="Puedes compartir lo que sabes, a tu ritmo. Los campos opcionales están indicados; no necesitas adjuntar pruebas."
       />
+      <Emergency />
       <div className="report-layout">
         <div>
           <ol className="wizard-steps">
@@ -249,6 +297,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
           </ol>
           <form
             className="panel report-form"
+            ref={formRef}
             onSubmit={handleSubmit(submit, () =>
               setError(
                 "Revisa los campos marcados y la aceptación del aviso de privacidad.",
@@ -261,37 +310,59 @@ export default function ReportWizard({ session }: { session: Session | null }) {
             </div>
             {step === 0 && (
               <>
-                <h2>¿Sobre qué quieres reportar?</h2>
+                <h2 tabIndex={-1}>¿Sobre qué quieres reportar?</h2>
                 <p>Selecciona cómo te relacionas con la situación.</p>
                 <div className="choice-row">
-                  {[
-                    ["affected", "Me está pasando", Heart],
-                    ["witness", "Soy testigo", Users],
-                    ["student", "En mi escuela", GraduationCap],
-                  ].map(([value, label, Icon]) => {
-                    const I = Icon as typeof Heart;
+                  {(
+                    [
+                      ["affected", "Me está pasando", Heart],
+                      ["witness", "Soy testigo", Users],
+                    ] as const
+                  ).map(([value, label, Icon]) => {
                     return (
                       <button
-                        key={value as string}
+                        key={value}
                         type="button"
                         className={`choice ${values.reporter === value ? "selected" : ""}`}
+                        aria-pressed={values.reporter === value}
                         onClick={() =>
-                          setValue("reporter", value as ReportInput["reporter"])
+                          setValue("reporter", value, {
+                            shouldValidate: Boolean(errors.reporter),
+                          })
                         }
                       >
-                        <I size={23} />
-                        {label as string}
+                        <Icon size={23} />
+                        {label}
                         {values.reporter === value && <Check size={15} />}
                       </button>
                     );
                   })}
                 </div>
+                {errors.reporter && (
+                  <p className="field-error" role="alert">
+                    Indica si te ocurrió a ti o si fuiste testigo.
+                  </p>
+                )}
+                <label className="checkbox-field">
+                  <input
+                    type="checkbox"
+                    checked={schoolContext}
+                    onChange={(event) => {
+                      setValue("school_context", event.target.checked);
+                      if (!event.target.checked) setValue("school", "");
+                    }}
+                  />
+                  <span>
+                    <GraduationCap size={17} aria-hidden="true" /> Ocurrió en mi
+                    escuela
+                  </span>
+                </label>
                 <h3 className="field-heading">
                   ¿Qué tipos de violencia identificas?
                 </h3>
                 <p className="field-help">
-                  Puedes elegir varios. Si no estás seguro, selecciona el que
-                  más se acerque.
+                  Puedes elegir varios tipos o indicar que no sabes cómo
+                  clasificarlo.
                 </p>
                 <div className="category-choices">
                   {categories.map((c) => (
@@ -305,6 +376,24 @@ export default function ReportWizard({ session }: { session: Session | null }) {
                         type="checkbox"
                         value={c}
                         {...register("categories")}
+                        checked={values.categories.includes(c)}
+                        onChange={(event) => {
+                          const current = values.categories.filter(
+                            (item) => item !== unclassifiedCategory,
+                          );
+                          setValue(
+                            "categories",
+                            !event.target.checked
+                              ? values.categories.filter((item) => item !== c)
+                              : c === unclassifiedCategory
+                                ? [c]
+                                : [...current, c],
+                            {
+                              shouldDirty: true,
+                              shouldValidate: Boolean(errors.categories),
+                            },
+                          );
+                        }}
                       />
                       <span>{c}</span>
                       <ShieldCheck size={18} />
@@ -312,8 +401,8 @@ export default function ReportWizard({ session }: { session: Session | null }) {
                   ))}
                 </div>
                 {errors.categories && (
-                  <p className="field-error">
-                    Selecciona al menos un tipo de violencia.
+                  <p className="field-error" role="alert">
+                    Selecciona un tipo de violencia o «No sé cómo clasificarlo».
                   </p>
                 )}
                 <Link className="text-link" href="/informacion" target="_blank">
@@ -324,7 +413,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
             )}
             {step === 1 && (
               <>
-                <h2>Comparte lo que ocurrió.</h2>
+                <h2 tabIndex={-1}>Comparte lo que ocurrió.</h2>
                 <p>
                   No necesitas usar palabras técnicas ni recordar cada detalle.
                 </p>
@@ -368,7 +457,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
                   <MapPin size={14} /> No capturamos tu ubicación
                   automáticamente. Escribe solo el lugar necesario.
                 </p>
-                {values.reporter === "student" && (
+                {schoolContext && (
                   <label className="field">
                     Escuela o contexto escolar (opcional)
                     <input
@@ -457,7 +546,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
             )}
             {step === 2 && (
               <>
-                <h2>Tú decides qué compartir.</h2>
+                <h2 tabIndex={-1}>Tú decides qué compartir.</h2>
                 <p>No necesitas una cuenta ni identificarte para reportar.</p>
                 <div className="privacy-choices">
                   <button
@@ -547,7 +636,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
             )}
             {step === 3 && (
               <>
-                <h2>Revisa antes de enviar.</h2>
+                <h2 tabIndex={-1}>Revisa antes de enviar.</h2>
                 <p>Puedes volver y corregir cualquier dato.</p>
                 <dl className="review-list">
                   <div>
@@ -584,10 +673,10 @@ export default function ReportWizard({ session }: { session: Session | null }) {
                       <dd>{values.location}</dd>
                     </div>
                   )}
-                  {values.school && (
+                  {schoolContext && (
                     <div>
                       <dt>Contexto escolar</dt>
-                      <dd>{values.school}</dd>
+                      <dd>{values.school || "Ocurrió en mi escuela"}</dd>
                     </div>
                   )}
                   <div>
@@ -630,7 +719,7 @@ export default function ReportWizard({ session }: { session: Session | null }) {
                     type="button"
                     variant="ghost"
                     disabled={busy}
-                    onClick={() => setStep(step - 1)}
+                    onClick={() => goToStep(step - 1)}
                   >
                     <ArrowLeft size={16} />
                     Anterior
@@ -727,14 +816,6 @@ export default function ReportWizard({ session }: { session: Session | null }) {
               Cómo cuidamos tus datos <ArrowRight size={15} />
             </Link>
           </div>
-          <div className="aside-emergency">
-            <PhoneIcon />
-            <strong>Si hay peligro inmediato</strong>
-            <p>
-              En México, llama al <a href="tel:911">911</a>. No esperes una
-              respuesta en esta plataforma.
-            </p>
-          </div>
         </aside>
       </div>
     </div>
@@ -742,7 +823,4 @@ export default function ReportWizard({ session }: { session: Session | null }) {
 }
 function UserIcon() {
   return <Users />;
-}
-function PhoneIcon() {
-  return <Heart size={22} />;
 }

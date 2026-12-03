@@ -18,7 +18,12 @@ import {
   X,
 } from "lucide-react";
 import { api, date, type Session } from "@/lib/client";
-import { statuses, type Report, type Resource } from "@/lib/domain";
+import {
+  isSchoolReport,
+  statuses,
+  type Report,
+  type Resource,
+} from "@/lib/domain";
 import { Button, Notice } from "./ui";
 import { PageTitle } from "./centinela-app";
 import { LoginRequired } from "./user-pages";
@@ -149,7 +154,10 @@ export default function Admin({ session }: { session: Session | null }) {
     .filter(
       (r) =>
         (!status || r.status === status) &&
-        (!context || r.reporter === context) &&
+        (!context ||
+          (context === "student"
+            ? isSchoolReport(r)
+            : r.reporter === context)) &&
         `${r.folio} ${r.categories.join(" ")} ${r.school}`
           .toLowerCase()
           .includes(search.toLowerCase()),
@@ -353,11 +361,12 @@ export default function Admin({ session }: { session: Session | null }) {
                           <td>
                             {r.categories.join(", ")}
                             <small>
-                              {r.reporter === "student"
-                                ? "Contexto escolar"
-                                : r.reporter === "witness"
-                                  ? "Testigo"
-                                  : "Persona afectada"}
+                              {r.reporter === "witness" && "Testigo"}
+                              {r.reporter === "affected" && "Persona afectada"}
+                              {isSchoolReport(r) &&
+                                (r.reporter === "student"
+                                  ? "Contexto escolar"
+                                  : " · Contexto escolar")}
                             </small>
                           </td>
                           <td>{r.anonymous ? "Anónimo" : "Confidencial"}</td>

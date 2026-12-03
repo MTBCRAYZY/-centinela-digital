@@ -74,11 +74,17 @@ test("flujo escolar completo en navegador, con consulta privada", async ({
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/reportar?context=student");
-  await expect(page.getByRole("button", { name: "En mi escuela" })).toHaveClass(
-    /selected/,
-  );
+  await expect(
+    page.getByRole("checkbox", { name: "Ocurrió en mi escuela" }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Soy testigo" }).click();
   await page.getByLabel("Digital", { exact: true }).check();
+  await page.getByRole("checkbox", { name: "No sé cómo clasificarlo" }).check();
+  await expect(page.getByLabel("Digital", { exact: true })).not.toBeChecked();
   await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Comparte lo que ocurrió." }),
+  ).toBeFocused();
   await page.getByLabel("Descripción de la situación").fill(input.description);
   await page.getByLabel("Escuela o contexto escolar").fill("Escuela ficticia");
   await page.getByRole("button", { name: "Continuar" }).click();
@@ -95,6 +101,7 @@ test("flujo escolar completo en navegador, con consulta privada", async ({
   const folio = await page.locator(".receipt strong").innerText(),
     key = await page.locator(".receipt code").innerText();
   await page
+    .getByRole("main")
     .getByRole("link", { name: "Consultar seguimiento", exact: true })
     .click();
   await page.getByLabel("Folio", { exact: true }).fill(folio);
@@ -103,6 +110,13 @@ test("flujo escolar completo en navegador, con consulta privada", async ({
   await expect(page.getByRole("heading", { name: folio })).toBeVisible();
   await expect(
     page.getByText(input.description, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("No sé cómo clasificarlo", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Testigo", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Escuela ficticia", { exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -456,10 +470,28 @@ test("inicio y navegación móvil sin desbordamientos ni errores de JavaScript",
       ),
     ).toBe(true);
   }
-  await page.getByRole("button", { name: "Abrir menú" }).click();
+  const menu = page.getByRole("button", { name: "Abrir menú" });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  const navigation = page.getByRole("navigation", {
+    name: "Navegación principal",
+  });
+  await expect(navigation).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Navegación principal" }),
-  ).toBeVisible();
+    navigation.getByRole("link", { name: "Inicio", exact: true }),
+  ).toBeFocused();
+  expect(
+    await page
+      .getByRole("button", { name: "Salida rápida" })
+      .evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return button.contains(
+          document.elementFromPoint(x + width / 2, y + height / 2),
+        );
+      }),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
   expect(errors).toEqual([]);
 });
 test("acceso demo al panel, edición de recursos y notas desde la interfaz", async ({

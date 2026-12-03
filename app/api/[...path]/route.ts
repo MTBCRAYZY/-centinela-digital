@@ -24,7 +24,12 @@ import {
 } from "@/lib/backend";
 import { digest, newKey, hashPassword, verifyPassword } from "@/lib/security";
 import { prepareEvidence, EvidenceError } from "@/lib/evidence";
-import { reportSchema, statuses, type Report } from "@/lib/domain";
+import {
+  isSchoolReport,
+  reportSchema,
+  statuses,
+  type Report,
+} from "@/lib/domain";
 import { appOrigin } from "@/lib/origin";
 import { safeBackendError, recoveryFailure } from "@/lib/diagnostics";
 import { loginSchema, signupSchema } from "@/lib/auth";
@@ -408,6 +413,7 @@ async function handle(
         recurring: v.recurring,
         witnesses: v.witnesses,
         school: v.school,
+        school_context: isSchoolReport(v),
         anonymous: v.anonymous,
         status: "Recibido",
         priority: "Por valorar",

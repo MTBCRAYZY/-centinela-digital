@@ -16,6 +16,7 @@ import {
 import { api, date } from "@/lib/client";
 import { MAX_EVIDENCE_BYTES, MAX_EVIDENCE_FILES } from "@/lib/report-policy";
 import {
+  isSchoolReport,
   statuses,
   type Report,
   type Update,
@@ -220,12 +221,13 @@ export default function ReportDetail({
                   <dd>{report.location}</dd>
                 </div>
               )}
-              {report.school && (
-                <div>
-                  <dt>Escuela / contexto</dt>
-                  <dd>{report.school}</dd>
-                </div>
-              )}
+              {isSchoolReport(report) &&
+                (report.school || report.reporter !== "student") && (
+                  <div>
+                    <dt>Escuela / contexto</dt>
+                    <dd>{report.school || "Ocurrió en la escuela"}</dd>
+                  </div>
+                )}
               {report.occurred_at && (
                 <div>
                   <dt>Fecha aproximada</dt>

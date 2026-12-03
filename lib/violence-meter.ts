@@ -39,6 +39,39 @@ export const meterSupport = {
     },
     href: stateWomen.url,
   },
+  victims: {
+    name: {
+      en: "Victim support centers",
+      es: "Centros de atención a víctimas",
+    },
+    service: {
+      en: "Find guidance for victims of federal crimes and human rights violations.",
+      es: "Encuentra orientación para víctimas de delitos federales o violaciones a derechos humanos.",
+    },
+    href: "/ayuda#official-ceav",
+  },
+  children: {
+    name: {
+      en: "Child protection services",
+      es: "Protección de niñas, niños y adolescentes",
+    },
+    service: {
+      en: "Find support if a child or teen is experiencing abuse or neglect.",
+      es: "Consulta cómo pedir apoyo ante maltrato, abuso o descuido de una niña, niño o adolescente.",
+    },
+    href: "/ayuda#official-dif",
+  },
+  digital: {
+    name: {
+      en: "State of Mexico cyber police",
+      es: "Policía Cibernética del Estado de México",
+    },
+    service: {
+      en: "Find official contact details for help with online harassment or threats.",
+      es: "Consulta el contacto oficial para recibir orientación sobre acoso o amenazas en línea.",
+    },
+    href: "/ayuda#official-cibernetica",
+  },
   health: {
     name: { en: "Health center or hospital", es: "Centro de salud u hospital" },
     service: {
@@ -85,7 +118,7 @@ export const meterLevels: Level[] = [
           en: "Talk to someone you trust. If it happens at school, ask what steps staff can take to protect you.",
           es: "Habla con alguien de confianza. Si ocurre en la escuela, pregunta qué medidas puede tomar el personal para protegerte.",
         },
-        support: ["school", "justice"],
+        support: ["school", "children"],
       },
       {
         name: {
@@ -96,7 +129,7 @@ export const meterLevels: Level[] = [
           en: "Reach out to someone you trust when you can do so safely. Ask a support service to help you plan how to stay safe.",
           es: "Contacta a alguien de confianza cuando puedas hacerlo con seguridad. Pide ayuda a un servicio de apoyo para planear cómo protegerte.",
         },
-        support: ["justice", "stateWomen"],
+        support: ["victims", "justice"],
       },
       {
         name: {
@@ -107,7 +140,7 @@ export const meterLevels: Level[] = [
           en: "Use a safe device to seek help. Review account access and location sharing only if doing so will not put you at greater risk.",
           es: "Usa un dispositivo seguro para pedir ayuda. Revisa los accesos a tus cuentas y el uso compartido de tu ubicación solo si puedes hacerlo sin exponerte a un riesgo mayor.",
         },
-        support: ["justice", "school"],
+        support: ["digital", "victims"],
       },
     ],
   },
@@ -124,7 +157,7 @@ export const meterLevels: Level[] = [
           en: "Tell someone you trust and ask for guidance. Save messages only if it is safe. If you are in immediate danger, call 911 in Mexico.",
           es: "Cuéntaselo a alguien de confianza y pide orientación. Guarda mensajes solo si es seguro. Si hay peligro inmediato, llama al 911 en México.",
         },
-        support: ["school", "justice", "emergency"],
+        support: ["digital", "victims", "emergency"],
       },
       {
         name: {
@@ -135,7 +168,7 @@ export const meterLevels: Level[] = [
           en: "Ask for legal or social support to learn how to regain access to your money or documents safely.",
           es: "Pide orientación jurídica o social para saber cómo recuperar el acceso a tu dinero o documentos de forma segura.",
         },
-        support: ["justice", "stateWomen"],
+        support: ["victims", "stateWomen"],
       },
       {
         name: {
@@ -146,7 +179,7 @@ export const meterLevels: Level[] = [
           en: "Move to a safer place if you can and seek medical care for pain or injuries. Call 911 if you are in immediate danger or need an ambulance.",
           es: "Si puedes, ve a un lugar más seguro y busca atención médica si tienes dolor o lesiones. Llama al 911 si hay peligro inmediato o necesitas una ambulancia.",
         },
-        support: ["health", "justice", "emergency"],
+        support: ["health", "victims", "emergency"],
       },
     ],
   },
@@ -163,7 +196,7 @@ export const meterLevels: Level[] = [
           en: "Seek medical care as soon as possible. You can ask a trusted person to go with you. Call 911 if you are in immediate danger or need an ambulance.",
           es: "Busca atención médica lo antes posible. Puedes pedirle a alguien de confianza que te acompañe. Llama al 911 si hay peligro inmediato o necesitas una ambulancia.",
         },
-        support: ["health", "justice", "emergency"],
+        support: ["health", "victims", "emergency"],
       },
       {
         name: {
@@ -185,7 +218,7 @@ export const meterLevels: Level[] = [
           en: "If you can do so safely, get away and call 911 from a safe place. Avoid confronting the person.",
           es: "Si puedes hacerlo sin exponerte, aléjate y llama al 911 desde un lugar seguro. Evita confrontar a la persona.",
         },
-        support: ["emergency", "justice"],
+        support: ["emergency", "victims"],
       },
     ],
   },

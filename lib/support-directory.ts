@@ -93,3 +93,33 @@ export const officialSupportResources: Resource[] = entries.map((entry) => ({
   verified_at: null,
   published: true,
 }));
+
+export const supportKeywords = new Map([
+  [
+    "official-ceav",
+    "violencia de pareja violencia psicológica amenazas hombres agresión maltrato",
+  ],
+  [
+    "official-ceavem",
+    "violencia de pareja violencia doméstica violencia psicológica hombres agresión",
+  ],
+  [
+    "official-fgj-cdmx",
+    "violencia de pareja violencia doméstica abuso agresión",
+  ],
+  [
+    "official-dif",
+    "maltrato infantil violencia infantil abuso infantil protección de menores",
+  ],
+  ["official-cacem", "acoso escolar bullying hostigamiento escolar"],
+  ["official-cibernetica", "acoso digital acoso en redes ciberacoso"],
+  ["official-profedet", "acoso laboral hostigamiento laboral mobbing"],
+  [
+    "official-conapred",
+    "LGBT LGBT+ LGBTQ discriminación discapacidad diversidad",
+  ],
+  [
+    "official-inapam",
+    "violencia contra adultos mayores maltrato a adultos mayores",
+  ],
+]);

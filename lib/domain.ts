@@ -1,4 +1,5 @@
 import { z } from "zod";
+export const unclassifiedCategory = "No sé cómo clasificarlo";
 export const categories = [
   "Psicológica",
   "Física",
@@ -6,6 +7,7 @@ export const categories = [
   "Económica",
   "Digital",
   "Discriminación",
+  unclassifiedCategory,
 ] as const;
 export const statuses = [
   "Recibido",
@@ -14,58 +16,66 @@ export const statuses = [
   "Canalizado",
   "Cerrado",
 ] as const;
-export const reportSchema = z
-  .object({
-    reporter: z.enum(["affected", "witness", "student"]),
-    categories: z.array(z.enum(categories)).min(1).max(6),
-    description: z
-      .string()
-      .trim()
-      .min(30, "Cuéntanos un poco más: al menos 30 caracteres.")
-      .max(8000),
-    location: z.string().trim().max(300),
-    occurred_at: z
-      .string()
-      .max(10)
-      .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Fecha no válida"),
-    recurring: z.boolean(),
-    witnesses: z.boolean(),
-    school: z.string().trim().max(200),
-    anonymous: z.boolean(),
-    name: z.string().trim().max(120),
-    email: z.union([z.literal(""), z.email()]),
-    phone: z.string().trim().max(30),
-    contact_consent: z.boolean(),
-    notification_consent: z.boolean(),
-    privacy_consent: z.literal(true, {
-      error: "Necesitas leer y aceptar el aviso de privacidad.",
-    }),
-    demo_ack: z.boolean(),
-  })
-  .superRefine((v, c) => {
-    if (
-      v.anonymous &&
-      (v.name ||
-        v.email ||
-        v.phone ||
-        v.contact_consent ||
-        v.notification_consent)
-    )
-      c.addIssue({
-        code: "custom",
-        message: "El reporte anónimo no debe incluir datos de contacto.",
-      });
-    if (!v.anonymous && (v.email || v.phone) && !v.contact_consent)
-      c.addIssue({
-        code: "custom",
-        message: "Autoriza el contacto o retira tus datos de contacto.",
-      });
-    if (v.notification_consent && !v.contact_consent)
-      c.addIssue({
-        code: "custom",
-        message: "Las notificaciones requieren autorización de contacto.",
-      });
-  });
+const reportFields = z.object({
+  reporter: z.enum(["affected", "witness", "student"]),
+  categories: z.array(z.enum(categories)).min(1).max(6),
+  description: z
+    .string()
+    .trim()
+    .min(30, "Cuéntanos un poco más: al menos 30 caracteres.")
+    .max(8000),
+  location: z.string().trim().max(300),
+  occurred_at: z
+    .string()
+    .max(10)
+    .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Fecha no válida"),
+  recurring: z.boolean(),
+  witnesses: z.boolean(),
+  school: z.string().trim().max(200),
+  school_context: z.boolean().optional(),
+  anonymous: z.boolean(),
+  name: z.string().trim().max(120),
+  email: z.union([z.literal(""), z.email()]),
+  phone: z.string().trim().max(30),
+  contact_consent: z.boolean(),
+  notification_consent: z.boolean(),
+  privacy_consent: z.literal(true, {
+    error: "Necesitas leer y aceptar el aviso de privacidad.",
+  }),
+  demo_ack: z.boolean(),
+});
+export const draftSchema = reportFields.partial();
+export const reportSchema = reportFields.superRefine((v, c) => {
+  if (v.categories.includes(unclassifiedCategory) && v.categories.length > 1)
+    c.addIssue({
+      code: "custom",
+      path: ["categories"],
+      message:
+        "Elige un tipo de violencia o indica que no sabes cómo clasificarlo.",
+    });
+  if (
+    v.anonymous &&
+    (v.name ||
+      v.email ||
+      v.phone ||
+      v.contact_consent ||
+      v.notification_consent)
+  )
+    c.addIssue({
+      code: "custom",
+      message: "El reporte anónimo no debe incluir datos de contacto.",
+    });
+  if (!v.anonymous && (v.email || v.phone) && !v.contact_consent)
+    c.addIssue({
+      code: "custom",
+      message: "Autoriza el contacto o retira tus datos de contacto.",
+    });
+  if (v.notification_consent && !v.contact_consent)
+    c.addIssue({
+      code: "custom",
+      message: "Las notificaciones requieren autorización de contacto.",
+    });
+});
 export type ReportInput = z.infer<typeof reportSchema>;
 export type Report = {
   id: string;
@@ -79,6 +89,7 @@ export type Report = {
   recurring: boolean;
   witnesses: boolean;
   school: string;
+  school_context?: boolean | null;
   anonymous: boolean;
   status: string;
   priority: string;
@@ -87,6 +98,14 @@ export type Report = {
   created_at: string;
   updated_at: string;
 };
+export function isSchoolReport(
+  report: Pick<Report, "reporter" | "school" | "school_context">,
+) {
+  return (
+    report.reporter === "student" ||
+    (report.school_context ?? Boolean(report.school))
+  );
+}
 export type Profile = {
   id: string;
   email: string;

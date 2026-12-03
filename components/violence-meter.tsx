@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -19,9 +22,7 @@ function Bilingual({ en, es }: { en: string; es: string }) {
   return (
     <span className={styles.bilingual}>
       <span lang="en">{en}</span>
-      <span className={styles.translation} lang="es">
-        {es}
-      </span>
+      <span lang="es">{es}</span>
     </span>
   );
 }
@@ -42,13 +43,20 @@ function SupportEntry({ id }: { id: SupportId }) {
           <Bilingual en={`Call ${phone}`} es={`Llamar al ${phone}`} />
         </a>
       )}
-      {href === "/estudiantes" && (
+      {href?.startsWith("/") && (
         <Link className="text-link" href={href}>
-          <Bilingual en="Student support" es="Espacio estudiantil" />
+          {href === "/estudiantes" ? (
+            <Bilingual en="Student support" es="Espacio estudiantil" />
+          ) : (
+            <Bilingual
+              en="View in support directory"
+              es="Ver en el directorio"
+            />
+          )}
           <ArrowRight size={16} aria-hidden="true" />
         </Link>
       )}
-      {href && href !== "/estudiantes" && (
+      {href && !href.startsWith("/") && (
         <a
           className="text-link"
           href={href}
@@ -64,8 +72,33 @@ function SupportEntry({ id }: { id: SupportId }) {
 }
 
 export default function ViolenceMeter() {
+  const [language, setLanguage] = useState<"es" | "en">("es");
   return (
-    <div className={`page ${styles.meter}`}>
+    <div className={`page ${styles.meter}`} lang={language}>
+      <div
+        className={styles.languages}
+        role="group"
+        aria-label={language === "es" ? "Idioma" : "Language"}
+      >
+        <Button
+          type="button"
+          variant="outline"
+          lang="es"
+          aria-pressed={language === "es"}
+          onClick={() => setLanguage("es")}
+        >
+          Español
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          lang="en"
+          aria-pressed={language === "en"}
+          onClick={() => setLanguage("en")}
+        >
+          English
+        </Button>
+      </div>
       <header className={styles.intro}>
         <div>
           <h1>
@@ -95,7 +128,7 @@ export default function ViolenceMeter() {
       </header>
       <nav
         className={styles.scale}
-        aria-label="Risk levels / Niveles de riesgo"
+        aria-label={language === "es" ? "Niveles de riesgo" : "Risk levels"}
       >
         {meterLevels.map((level, index) => (
           <a
